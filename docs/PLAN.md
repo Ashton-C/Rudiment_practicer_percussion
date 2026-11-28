@@ -298,6 +298,7 @@ Nav: Today · Library · History · Settings
 ## 12. Roadmap
 
 ### Phase 0: Spike (validate the hard parts)
+_Status: built. Needs real-device validation (see README)._
 - Lookahead metronome, plus keyboard and touch pads, plus raw offset logging
 - Calibration wizard
 - **Exit criteria:** on a laptop with wired headphones, repeated self-tests give a stable calibrated offset (std dev of the calibration median < 5 ms across runs)
