@@ -1,10 +1,10 @@
 # Rudiment Practicer — Planning Document
 
-Status: Draft v1 · 2026-11-28
+Status: Draft v2 · 2026-11-28 (open questions resolved, see §15)
 
 ## 1. What we're building
 
-A browser-based practice tool for drum rudiments. You see a rudiment written out over two bars, play it on two virtual pads (one per hand), and the app tells you how tight your timing is. Over time it tracks which rudiments you've mastered and tells you what to practice next, using spaced repetition.
+A browser-based practice tool for drum rudiments. You see a rudiment written out over two bars, play it on two virtual pads (left and right hand by default), and the app tells you how tight your timing is. Over time it tracks which rudiments you've mastered and tells you what to practice next, using spaced repetition.
 
 ### Goals
 - **Timing feedback you can trust.** The headline feature is the "metronome drops out" test. If the millisecond numbers are wrong, nothing else matters.
@@ -38,7 +38,7 @@ A browser-based practice tool for drum rudiments. You see a rudiment written out
 ### 3.2 Timing test (F4)
 1. Pick a rudiment and BPM, then press **Start Test**.
 2. **Count-in:** 2 bars of click, with a visual countdown ("1 2 3 4 / 1 2 3 4"). The user can start playing during the count-in. Those hits are recorded but not scored. Setting: "score count-in bars" (off by default).
-3. **Test:** the click goes silent for N bars (default 4, adjustable 2–16). The playhead keeps moving by default, with a "blind" option that hides it.
+3. **Test:** the click goes silent for N bars (default 4, adjustable 2–16 in Settings). The playhead keeps moving by default, with a "blind" option that hides it. Live early/late feedback is **hidden during tests by default**. A Settings toggle turns it on.
 4. **Results screen:**
    - Avg offset: e.g. **−12 ms (rushing)** or **+8 ms (dragging)**
    - Consistency: std dev of offsets, e.g. **±14 ms**
@@ -57,8 +57,8 @@ A browser-based practice tool for drum rudiments. You see a rudiment written out
 ## 4. Technical architecture
 
 ### 4.1 Stack (recommended)
-- **Vite + TypeScript + React.** Fast dev loop, and TS is worth it for the timing math.
-- **Zustand** for app state. Simple and has no boilerplate.
+- **Vite + TypeScript + Svelte 5.** Svelte's code is easier to read and has less scaffolding. The app state is moderate (settings, cards, the current session, metronome state), and Svelte 5 runes and stores handle that comfortably. The timing-critical code (audio, input, matching) is plain TS outside any framework, so the choice of UI framework doesn't touch the hard part. Plain Svelte + Vite is enough. We don't need SvelteKit, since there's no server or routing beyond a few screens.
+- **App state:** Svelte stores and runes, in `.svelte.ts` modules.
 - **Dexie (IndexedDB)** for persistence: history, mastery, settings. Plus JSON export/import.
 - **VexFlow** for notation. It handles grace notes, accents, tremolo slashes (diddles/buzz) and sticking annotations. Building our own SVG for flams/drags is a rabbit hole.
 - **Vitest** for unit tests, **Playwright** for E2E.
@@ -73,7 +73,7 @@ src/
   rudiments/    data definitions, pattern -> event expansion
   notation/     VexFlow rendering, playhead
   srs/          spaced-repetition scheduler
-  store/        Zustand stores + Dexie persistence
+  store/        Svelte stores/runes + Dexie persistence
   ui/           screens & components
 ```
 
@@ -185,7 +185,7 @@ interface Rudiment {
   subdivision: number;     // notes per beat, e.g. 4 = 16ths, 3 = triplets
   bars: NoteEvent[][];     // exactly 2 bars
   defaultBpm: number;
-  masteryBpm: number;      // tempo that counts as "mastered"
+  masteryBpm: number;      // standard benchmark tempo (see §8.2)
   notes?: string;          // practice tips
 }
 ```
@@ -200,6 +200,9 @@ The source is the **PAS 40 International Drum Rudiments**. The rudiment names an
 - **MVP (12):** single stroke roll, double stroke roll, single paradiddle, double paradiddle, paradiddle-diddle, five-stroke roll, single stroke four, single stroke seven, flam, flam tap, flam accent, drag (ruff)
 - **v1.1:** the rest of the 40
 - **Later:** user-created custom rudiments using a simple grid editor
+
+### 8.2 Mastery tempos
+Each rudiment gets a **standard benchmark tempo** for its `masteryBpm`. PAS doesn't publish official targets, so we take commonly cited benchmarks from established method books and teaching resources. Each rudiment's data records where its number came from, and the numbers get checked against more than one source before content is locked. Example: single stroke roll, 16ths at ~160 BPM. Users can't change these per rudiment in v1, which keeps "Mastered" meaning the same thing for everyone.
 
 ## 9. Mastery & spaced repetition
 
@@ -244,9 +247,25 @@ Classic SRS answers "do you remember it?" With rudiments, the question is "can y
 ## 10. Persistence
 
 IndexedDB, through Dexie:
-- `settings`: pad sounds, key bindings, calibration offsets, volumes, theme, daily budget
+- `settings`: see §10.1
 - `cards`: SRS state per rudiment
 - `sessions`: every timing test, with the raw hit list. Raw data lets us re-score when the algorithm changes, and it's small (~100 hits).
+
+### 10.1 Settings
+| Setting | Default | Options |
+|---------|---------|---------|
+| Pad → hand mapping | Left pad = L, right pad = R | Swapped (left pad = R), or **free** (either pad can be either hand, and only timing is scored, not sticking) |
+| Pad sounds | Snare / Snare | Click, Snare, Hi-hat, Bass drum, set per pad |
+| Key bindings | F = left pad, J = right pad | Any key |
+| Silent test length | 4 bars | 2–16 bars |
+| Score count-in bars | Off | On/Off |
+| Live feedback during tests | **Off** | On/Off (it's always on in free practice) |
+| Blind mode (hide playhead in test) | Off | On/Off |
+| Sticking strictness | Lenient (wrong hand flagged) | Strict (wrong hand = miss) |
+| Calibration offsets | Measured | Per input type, with re-run calibration |
+| Volumes | — | Metronome, pads |
+| Theme | Dark | Dark / Light / System |
+| Daily practice budget | 10 min | 5–60 min |
 
 Export/import as a JSON file from Settings, as a backup, since browser storage can be cleared.
 
@@ -316,9 +335,9 @@ Nav: Today · Library · History · Settings
 | VexFlow learning curve for flams/drags | Slows down F1 | Spike it in Phase 0, with a simple fallback grid view |
 | Score formula feels unfair | Users ignore it | Store raw hits, re-score after tuning, show the underlying stats next to the score |
 
-## 15. Open questions
-1. **Pad = hand?** Plan assumes Left pad = L hand and Right pad = R hand. Do you also want a mode where both pads can be either hand, e.g. snare + hi-hat for groove-style rudiments?
-2. **Count-in length.** It's fixed at 2 bars per the spec. Should the silent test length default to 2 bars, or longer? Plan says 4.
-3. **Live feedback during the test.** Show it (useful) or hide it (a purer test)? Plan: hide by default during tests, show in free practice.
-4. **Tempo ceiling for mastery.** Should we use standard published target tempos per rudiment, or a single user-set goal?
-5. **Framework preference.** React is assumed. Fine, or would you rather go Svelte/vanilla?
+## 15. Decisions (resolved open questions)
+1. **Pad = hand:** the default is left pad = L, right pad = R. A Settings toggle offers swapped and free mappings (§10.1).
+2. **Silent test length:** the default is 4 bars, adjustable in Settings. The count-in stays fixed at 2 bars.
+3. **Live feedback during tests:** hidden by default, with a Settings toggle to show it.
+4. **Mastery tempo:** standard benchmark tempos per rudiment (§8.2).
+5. **Framework:** Svelte 5. The state load is moderate and the timing-critical code is framework-free.
