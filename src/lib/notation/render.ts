@@ -4,6 +4,8 @@
 // Notation rules, kept deliberately simple:
 //   - Each beat renders at the grid's note value (8ths, triplets, 16ths), beamed.
 //   - A beat that is one note then rests renders as a quarter; an empty beat as a quarter rest.
+//   - In 16ths, a note followed by a rest on the same 8th renders as an 8th.
+//   - Buzz strokes get a "z"-style tremolo on the stem.
 //   - Flams/drags are slashed/beamed grace notes; accents are ">"; sticking sits below.
 
 import {
@@ -18,6 +20,7 @@ import {
   Renderer,
   Stave,
   StaveNote,
+  Tremolo,
   Tuplet,
   Voice,
 } from 'vexflow/bravura';
@@ -109,6 +112,29 @@ function buildBar(r: Rudiment, slots: Slot[]) {
       continue;
     }
 
+    if (r.subdivision === 4) {
+      // Pair up 16ths: (note, rest) on the same 8th → one 8th note.
+      const notes: StaveNote[] = [];
+      for (let i = 0; i < 4; i += 2) {
+        const [a, b] = [group[i], group[i + 1]];
+        if (!b.hand) {
+          // (note, rest) → 8th note; (rest, rest) → 8th rest.
+          const n = makeNote(a, '8');
+          notes.push(n);
+          slotNote.push(n, undefined);
+        } else {
+          const na = makeNote(a, '16');
+          const nb = makeNote(b, '16');
+          notes.push(na, nb);
+          slotNote.push(na, nb);
+        }
+      }
+      tickables.push(...notes);
+      const beamable = notes.filter((n) => !n.isRest());
+      if (beamable.length >= 2) beams.push(new Beam(beamable));
+      continue;
+    }
+
     const notes = group.map((s) => makeNote(s, DURATION[r.subdivision]));
     tickables.push(...notes);
     slotNote.push(...notes);
@@ -125,6 +151,7 @@ function makeNote(s: Slot, duration: string): StaveNote {
   }
   const n = new StaveNote({ keys: [NOTE_KEY], duration, clef: 'percussion', stemDirection: 1 });
   if (s.accent) n.addModifier(new Articulation('a>').setPosition(Modifier.Position.ABOVE), 0);
+  if (s.buzz) n.addModifier(new Tremolo(3), 0);
   n.addModifier(new Annotation(s.hand).setVerticalJustification(AnnotationVerticalJustify.BOTTOM), 0);
   if (s.grace) {
     const count = s.grace === 'flam' ? 1 : 2;
