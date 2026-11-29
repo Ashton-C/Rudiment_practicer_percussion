@@ -1,0 +1,97 @@
+:root {
+  /* Dark by default — practice rooms are dim. */
+  --bg: #121418;
+  --surface: #1b1e24;
+  --border: #2d323b;
+  --text: #e9ebef;
+  --text-dim: #9aa1ad;
+  --accent: #4f9dff;
+  --on-accent: #08111f;
+  --good: #46c37b;
+  --warn: #e8b64a;
+  --danger: #ef5b5b;
+  --pad: #22262e;
+  --pad-hi: #2e333d;
+  /* Hand series colours (validated for CVD separation; R also uses a square marker). */
+  --hand-l: #338ced;
+  --hand-r: #e76624;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #d9dde3;
+    --text: #15181d;
+    --text-dim: #5d6573;
+    --accent: #1f6fe0;
+    --on-accent: #ffffff;
+    --good: #1d8a4c;
+    --warn: #a86f00;
+    --danger: #c93131;
+    --pad: #e3e6eb;
+    --pad-hi: #f4f5f7;
+    --hand-l: #257de0;
+    --hand-r: #f47230;
+    color-scheme: light;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--text-dim);
+}
+
+button:disabled,
+select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+input[type='range'] {
+  accent-color: var(--accent);
+}
+
+.dim {
+  color: var(--text-dim);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
