@@ -29,6 +29,16 @@
   </fieldset>
 
   <fieldset>
+    <legend>Sound &amp; feel</legend>
+    <label><input type="checkbox" bind:checked={settings.padSounds} /> Pad sounds</label>
+    <p class="dim hint">
+      Turn off when using Bluetooth headphones (pad sounds arrive 150–300 ms late) or when playing on a real practice
+      pad. Timing is scored the same either way.
+    </p>
+    <label><input type="checkbox" bind:checked={settings.visualPulse} /> Visual beat pulse (flashes the screen edge on each beat)</label>
+  </fieldset>
+
+  <fieldset>
     <legend>Timing test</legend>
     <label class="row">
       <span>Silent bars</span>
@@ -113,5 +123,9 @@
   }
   .num {
     font-variant-numeric: tabular-nums;
+  }
+  .hint {
+    margin: -4px 0 4px 24px;
+    font-size: 0.85rem;
   }
 </style>

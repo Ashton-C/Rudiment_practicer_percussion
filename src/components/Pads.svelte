@@ -29,7 +29,7 @@
           <span class="key">{keyLabel(settings.keys[pad])}</span>
         </button>
       {/key}
-      <select bind:value={settings.pads[pad]} aria-label="{pad} pad sound">
+      <select bind:value={settings.pads[pad]} aria-label="{pad} pad sound" disabled={!settings.padSounds} title={settings.padSounds ? '' : 'Pad sounds are off (Settings)'}>
         {#each VOICES as v}
           <option value={v.id}>{v.label}</option>
         {/each}

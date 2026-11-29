@@ -3,7 +3,14 @@
   import Results from './Results.svelte';
   import HitLog from './HitLog.svelte';
   import { FAMILY_LABEL, RUDIMENTS } from '../lib/rudiments/library';
-  import { currentRudiment, settings, transport } from '../lib/state.svelte';
+  import {
+    audio,
+    currentRudiment,
+    estimatedOutputLatencyMs,
+    HIGH_LATENCY_MS,
+    settings,
+    transport,
+  } from '../lib/state.svelte';
   import { COUNT_IN_BARS, cancel, dismissResult, session, startDemo, startTest } from '../lib/practice/session.svelte';
   import { recentTests, type TestRecord } from '../lib/db';
 
@@ -19,6 +26,15 @@
   );
   let busy = $derived(session.phase === 'countin' || session.phase === 'testing' || session.phase === 'demo');
   let calibrated = $derived(Object.keys(settings.calibration).length > 0);
+  // Re-check latency when calibration changes or the metronome starts (outputLatency settles once audio runs).
+  let latencyMs = $derived.by(() => {
+    void settings.calibration;
+    void transport.running;
+    return audio.ready ? estimatedOutputLatencyMs() : 0;
+  });
+  let showLatencyTip = $derived(
+    latencyMs > HIGH_LATENCY_MS && settings.padSounds && !settings.latencyTipDismissed,
+  );
 
   let recent = $state<TestRecord[]>([]);
   $effect(() => {
@@ -67,6 +83,19 @@
       BPM{#if rudiment.tempoSource === 'provisional'}<span title="Provisional tempo, still to be checked against published benchmarks">*</span>{/if}
     </span>
   </div>
+
+  {#if showLatencyTip}
+    <div class="banner latency" role="status">
+      <span>
+        Your audio looks delayed by about <strong>{Math.round(latencyMs)} ms</strong> (usually Bluetooth). Scoring
+        compensates, but pad sounds will feel late. Wired headphones fix it. Otherwise, try playing with pad sounds off.
+      </span>
+      <span class="banner-actions">
+        <button onclick={() => (settings.padSounds = false)}>Turn pad sounds off</button>
+        <button onclick={() => (settings.latencyTipDismissed = true)}>Dismiss</button>
+      </span>
+    </div>
+  {/if}
 
   <Notation {rudiment} />
 
@@ -198,6 +227,10 @@
     padding: 8px 12px;
     border-radius: 8px;
     background: color-mix(in srgb, var(--warn) 15%, transparent);
+  }
+  .banner-actions {
+    display: flex;
+    gap: 8px;
   }
   .recent {
     display: flex;

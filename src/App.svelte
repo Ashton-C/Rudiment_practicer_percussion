@@ -13,9 +13,16 @@
     registerHit,
     settings,
     transport,
+    currentRudiment,
     type PadId,
   } from './lib/state.svelte';
-  import { tickSession } from './lib/practice/session.svelte';
+  import { session, tickSession } from './lib/practice/session.svelte';
+
+  // Visual beat pulse: helps when audio is delayed (Bluetooth) or pad sounds are off.
+  // Hidden during the silent bars of a test, since that would defeat the test.
+  let showPulse = $derived(
+    settings.visualPulse && transport.running && transport.beat >= 0 && session.phase !== 'testing',
+  );
 
   let tab = $state<'practice' | 'calibrate' | 'settings'>('practice');
 
@@ -27,6 +34,10 @@
       subdivision: settings.subdivision,
       beatsPerBar: settings.beatsPerBar,
     });
+  });
+  // The metronome's bar length follows the selected rudiment (some are in 3/4).
+  $effect(() => {
+    settings.beatsPerBar = currentRudiment().beatsPerBar;
   });
   $effect(() => {
     if (!audio.ready) return;
@@ -91,6 +102,12 @@
   </div>
 {/if}
 
+{#if showPulse}
+  {#key transport.beat}
+    <div class="pulse" class:down={transport.beat % settings.beatsPerBar === 0} aria-hidden="true"></div>
+  {/key}
+{/if}
+
 <div class="shell">
   <MetronomeBar onToggle={toggleMetronome} />
 
@@ -151,6 +168,25 @@
   }
   .panel {
     flex: 1;
+  }
+  .pulse {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    animation: pulse 180ms ease-out forwards;
+    --pulse: var(--accent);
+  }
+  .pulse.down {
+    --pulse: var(--warn);
+  }
+  @keyframes pulse {
+    from {
+      box-shadow: inset 0 0 0 10px color-mix(in srgb, var(--pulse) 85%, transparent);
+    }
+    to {
+      box-shadow: inset 0 0 0 10px transparent;
+    }
   }
   .unlock {
     position: fixed;

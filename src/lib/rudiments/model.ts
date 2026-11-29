@@ -5,6 +5,7 @@
 //   >R         accented
 //   fR         flam: grace note by the other hand just before
 //   dR         drag: two grace notes by the other hand just before
+//   zR         buzz (multiple-bounce) stroke; scored on its attack
 //   -          rest
 // Modifiers combine: ">fR" is an accented flam. Bars are separated by "|".
 
@@ -40,6 +41,7 @@ export interface Slot {
   hand: Hand | null;
   accent: boolean;
   grace: 'flam' | 'drag' | null;
+  buzz: boolean;
 }
 
 export interface Rudiment extends RudimentDef {
@@ -49,7 +51,7 @@ export interface Rudiment extends RudimentDef {
 
 const other = (h: Hand): Hand => (h === 'R' ? 'L' : 'R');
 
-const TOKEN = /^(>)?([fd])?([RL])$/;
+const TOKEN = /^(>)?([fdz])?([RL])$/;
 
 export function parseRudiment(def: RudimentDef): Rudiment {
   const slotsPerBar = def.beatsPerBar * def.subdivision;
@@ -63,13 +65,13 @@ export function parseRudiment(def: RudimentDef): Rudiment {
     tokens.forEach((tok, pos) => {
       const base = { index: bar * slotsPerBar + pos, bar, pos };
       if (tok === '-') {
-        slots.push({ ...base, hand: null, accent: false, grace: null });
+        slots.push({ ...base, hand: null, accent: false, grace: null, buzz: false });
         return;
       }
       const m = TOKEN.exec(tok);
       if (!m) throw new Error(`${def.id}: bad token "${tok}"`);
       const grace = m[2] === 'f' ? 'flam' : m[2] === 'd' ? 'drag' : null;
-      slots.push({ ...base, hand: m[3] as Hand, accent: !!m[1], grace });
+      slots.push({ ...base, hand: m[3] as Hand, accent: !!m[1], grace, buzz: m[2] === 'z' });
     });
   });
   return { ...def, slots, slotsPerBar };

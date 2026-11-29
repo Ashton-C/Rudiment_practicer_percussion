@@ -27,7 +27,14 @@ export class AudioEngine {
     this.metroBus = new GainNode(this.ctx, { gain: 0.7 });
     this.padBus = new GainNode(this.ctx, { gain: 0.8 });
     this.metroBus.connect(this.ctx.destination);
-    this.padBus.connect(this.ctx.destination);
+    // Soft clipper as a safety limiter: overlapping hits can't hard-clip.
+    // A WaveShaper adds no latency (a DynamicsCompressor has ~6 ms lookahead).
+    // Input is halved so the curve covers ±2; output is tanh(x): unity gain near 0, saturating smoothly toward ±1.
+    const curve = new Float32Array(2048);
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * 2);
+    const pre = new GainNode(this.ctx, { gain: 0.5 });
+    const limiter = new WaveShaperNode(this.ctx, { curve });
+    this.padBus.connect(pre).connect(limiter).connect(this.ctx.destination);
 
     const len = Math.floor(this.ctx.sampleRate * 0.5);
     this.noise = new AudioBuffer({ length: len, sampleRate: this.ctx.sampleRate });
@@ -98,37 +105,47 @@ export class AudioEngine {
         return [this.padTone('square', 1700, 1700, when, 0.6 * velocity, 0.03)];
       case 'snare':
         return [
-          this.padNoise(when, 0.9 * velocity, 0.16, new BiquadFilterNode(this.ctx, { type: 'highpass', frequency: 1200 })),
-          this.padTone('triangle', 220, 160, when, 0.6 * velocity, 0.08),
+          // Stick transient: a very short, bright broadband crack. This is the attack.
+          this.padNoise(when, 0.75 * velocity, 0.018, this.filter('highpass', 2500, 0.7), 0.0003),
+          // Head: pitched body that drops fast.
+          this.padTone('triangle', 340, 185, when, 0.4 * velocity, 0.07, 0.0003),
+          // Snare wires: band-limited noise tail.
+          this.padNoise(when, 0.38 * velocity, 0.14, this.filter('bandpass', 4200, 0.6), 0.0008),
         ];
       case 'hihat':
-        return [this.padNoise(when, 0.5 * velocity, 0.05, new BiquadFilterNode(this.ctx, { type: 'highpass', frequency: 7000 }))];
+        return [this.padNoise(when, 0.5 * velocity, 0.05, this.filter('highpass', 7000), 0.0003)];
       case 'kick':
         return [this.padTone('sine', 150, 45, when, 1 * velocity, 0.4)];
     }
   }
 
-  private env(when: number, peak: number, decay: number): GainNode {
+  private filter(type: BiquadFilterType, frequency: number, Q = 1): BiquadFilterNode {
+    return new BiquadFilterNode(this.ctx, { type, frequency, Q });
+  }
+
+  /** Gain envelope: `attack` s linear rise to `peak`, then exponential decay. */
+  private env(when: number, peak: number, decay: number, attack = 0.001): GainNode {
     const g = new GainNode(this.ctx, { gain: 0 });
     g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(peak, when + 0.001);
+    g.gain.linearRampToValueAtTime(peak, when + attack);
     g.gain.exponentialRampToValueAtTime(0.001, when + decay);
     return g;
   }
 
-  private padTone(type: OscillatorType, f0: number, f1: number, when: number, peak: number, decay: number) {
+  private padTone(type: OscillatorType, f0: number, f1: number, when: number, peak: number, decay: number, attack?: number) {
     const osc = new OscillatorNode(this.ctx, { type, frequency: f0 });
     if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, when + decay * 0.6);
-    osc.connect(this.env(when, peak, decay)).connect(this.padBus);
+    osc.connect(this.env(when, peak, decay, attack)).connect(this.padBus);
     osc.start(when);
     osc.stop(when + decay + 0.02);
     return osc;
   }
 
-  private padNoise(when: number, peak: number, decay: number, filter: BiquadFilterNode) {
+  private padNoise(when: number, peak: number, decay: number, filter: BiquadFilterNode, attack?: number) {
     const src = new AudioBufferSourceNode(this.ctx, { buffer: this.noise });
-    src.connect(filter).connect(this.env(when, peak, decay)).connect(this.padBus);
-    src.start(when);
+    src.connect(filter).connect(this.env(when, peak, decay, attack)).connect(this.padBus);
+    // Random start point so consecutive hits don't sound machine-identical.
+    src.start(when, Math.random() * 0.3);
     src.stop(when + decay + 0.02);
     return src;
   }

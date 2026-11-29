@@ -37,6 +37,12 @@ interface Settings {
   scoreCountIn: boolean;
   /** Wrong-hand hits count as misses. */
   strictSticking: boolean;
+  /** Play a sound when a pad is hit. Off = silent pads (Bluetooth, or a real practice pad). */
+  padSounds: boolean;
+  /** Flash the screen edge on every beat. */
+  visualPulse: boolean;
+  /** User dismissed the high-latency tip. */
+  latencyTipDismissed: boolean;
 }
 
 const STORAGE_KEY = 'rudiment-practicer:settings:v1';
@@ -58,6 +64,9 @@ const defaults: Settings = {
   blindMode: false,
   scoreCountIn: false,
   strictSticking: false,
+  padSounds: true,
+  visualPulse: false,
+  latencyTipDismissed: false,
 };
 
 function load(): Settings {
@@ -105,6 +114,16 @@ export async function initAudio(): Promise<void> {
   }
   await engine.resume();
   audio.ready = true;
+}
+
+/** Above this much output delay, pad sounds feel detached from the hit. */
+export const HIGH_LATENCY_MS = 80;
+
+/** Best guess at how late audio reaches the ears, ms: reported latency or a calibration hint. */
+export function estimatedOutputLatencyMs(): number {
+  const reported = engine ? engine.reportedOutputLatency * 1000 : 0;
+  const calibrated = Math.max(0, ...Object.values(settings.calibration).map((c) => c?.offsetMs ?? 0));
+  return Math.max(reported, calibrated);
 }
 
 export function getEngine(): AudioEngine {
@@ -222,7 +241,7 @@ function freePlayOffset(time: number): { rawMs: number | null; expectedHand: Han
 /** Called by the input layer with the event's own timestamp. */
 export function registerHit(pad: PadId, source: InputSource, eventTimeStamp: number): void {
   if (!engine || !metronome) return;
-  engine.play(settings.pads[pad]);
+  if (settings.padSounds) engine.play(settings.pads[pad]);
   engine.sampleClock();
 
   const time = engine.perfToAudio(eventTimeStamp);

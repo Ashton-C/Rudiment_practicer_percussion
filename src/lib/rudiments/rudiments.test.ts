@@ -5,20 +5,38 @@ import { analyzeTest, scoreOf } from '../timing/analyze';
 import type { Hit } from '../timing/stats';
 
 describe('rudiment library', () => {
-  it('has the 12 MVP rudiments, all parseable 2-bar patterns', () => {
-    expect(RUDIMENTS).toHaveLength(12);
+  it('has 39 PAS rudiments (all but #35), all parseable 2-bar patterns', () => {
+    expect(RUDIMENTS).toHaveLength(39);
+    expect(RUDIMENTS.map((r) => r.pasNumber).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 40 }, (_, i) => i + 1).filter((n) => n !== 35),
+    );
     for (const r of RUDIMENTS) {
       expect(r.slots).toHaveLength(2 * r.slotsPerBar);
       expect(r.slots.some((s) => s.hand)).toBe(true);
       expect(r.masteryBpm).toBeGreaterThan(r.defaultBpm);
     }
-    expect(new Set(RUDIMENTS.map((r) => r.id)).size).toBe(12);
+    expect(new Set(RUDIMENTS.map((r) => r.id)).size).toBe(39);
   });
 
   it('paradiddle sticking and accents', () => {
     const r = getRudiment('single-paradiddle')!;
     expect(r.slots.slice(0, 8).map((s) => s.hand).join('')).toBe('RLRRLRLL');
     expect(r.slots.filter((s) => s.accent).map((s) => s.pos)).toEqual([0, 4, 8, 12, 0, 4, 8, 12]);
+  });
+
+  it('spot-checks stickings against the PAS sheet', () => {
+    const stick = (id: string, bar = 0) =>
+      getRudiment(id)!.slots.filter((s) => s.bar === bar && s.hand).map((s) => (s.grace ? s.grace[0] : '') + s.hand).join(' ');
+    expect(stick('single-flammed-mill')).toBe('fR R L R fL L R L fR R L R fL L R L');
+    expect(stick('pataflafla')).toMatch(/^fR L R fL fR L R fL/);
+    expect(stick('lesson-25')).toMatch(/^dR L R dL R L/);
+    expect(stick('double-ratamacue', 0)).toBe('dR dR L R L');
+    expect(stick('triple-paradiddle')).toBe('R L R L R L R R L R L R L R L L');
+  });
+
+  it('parses buzz strokes', () => {
+    const r = getRudiment('multiple-bounce-roll')!;
+    expect(r.slots.every((s) => s.buzz && !s.grace)).toBe(true);
   });
 
   it('rejects malformed patterns', () => {
