@@ -2,14 +2,18 @@
 
 A browser-based drum rudiment trainer: two pads, an always-on metronome, and timing feedback in milliseconds. See [docs/PLAN.md](docs/PLAN.md) for the full plan.
 
-## Status: Phase 0 (timing spike)
+## Status: Phase 1 (MVP practice loop)
 
-What works now:
-- **Metronome:** a lookahead scheduler on the Web Audio clock. Start/stop with Space, set BPM (30–300), tap tempo, choose quarters/8ths/triplets/16ths, adjust volume, and watch the beat dots.
-- **Two pads:** keyboard (F / J, rebindable), mouse, or touch. Each pad can be Click, Snare, Hi-hat or Bass drum (all synthesized).
-- **Timing log:** every hit is measured against the nearest click, showing avg offset (rushing or dragging), std dev, and a per-hand split.
-- **Calibration:** tap along to 16 clicks at 90 BPM. The app takes the robust median as your device latency. Keyboard, mouse and touch are calibrated separately. Recent runs are shown so you can check stability (Phase 0 exit criteria: runs agree within 5 ms).
-- **Settings:** pad→hand mapping, key bindings, volumes, calibration values. Saved in the browser.
+- **12 rudiments:** singles, doubles, five-stroke, paradiddles, flams and drag. Each shows 2 bars of notation (VexFlow) with sticking, accents, grace notes and a playhead.
+- **Metronome:** always visible. Lookahead scheduler on the Web Audio clock, with BPM, tap tempo, subdivisions and volume. Space starts and stops it.
+- **Two pads:** keyboard (F / J, rebindable), mouse or touch. Each pad can be Click, Snare, Hi-hat or Bass drum. A pad flashes green, amber or red by timing.
+- **Timing test:** 2 bars of click, then N silent bars (default 4). The results show score, pass/fail, rushing/dragging, consistency, accuracy, tempo drift, a left vs right split, and a per-note chart. Results are saved to IndexedDB.
+- **Demo:** plays the rudiment through the pads.
+- **Free play:** with the metronome running, each hit is scored against the nearest note of the selected rudiment. Wrong-hand hits are flagged.
+- **Calibration:** measures device latency per input type (keyboard, mouse, touch).
+- **Settings:** pad→hand mapping (normal, swapped or free), silent bars, live feedback during tests (off by default), blind mode, scoring the count-in, strict sticking, keys, volumes.
+
+The mastery tempos are **provisional** (marked with * in the UI) until they're checked against published benchmarks.
 
 ## Develop
 

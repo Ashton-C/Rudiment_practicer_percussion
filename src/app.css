@@ -12,6 +12,9 @@
   --danger: #ef5b5b;
   --pad: #22262e;
   --pad-hi: #2e333d;
+  /* Hand series colours (validated for CVD separation; R also uses a square marker). */
+  --hand-l: #338ced;
+  --hand-r: #e76624;
   color-scheme: dark;
 }
 
@@ -29,6 +32,8 @@
     --danger: #c93131;
     --pad: #e3e6eb;
     --pad-hi: #f4f5f7;
+    --hand-l: #257de0;
+    --hand-r: #f47230;
     color-scheme: light;
   }
 }

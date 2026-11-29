@@ -25,6 +25,23 @@
     <legend>Pad → hand</legend>
     <label><input type="radio" bind:group={settings.handMapping} value="normal" /> Left pad = left hand (default)</label>
     <label><input type="radio" bind:group={settings.handMapping} value="swapped" /> Swapped (left pad = right hand)</label>
+    <label><input type="radio" bind:group={settings.handMapping} value="free" /> Free (either pad, any hand; sticking not checked)</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Timing test</legend>
+    <label class="row">
+      <span>Silent bars</span>
+      <input type="range" min="2" max="16" step="1" bind:value={settings.testBars} />
+      <span class="num">{settings.testBars}</span>
+    </label>
+    <label><input type="checkbox" bind:checked={settings.liveFeedback} /> Show early/late feedback during the test</label>
+    <label><input type="checkbox" bind:checked={settings.blindMode} /> Blind mode (hide the playhead once the click stops)</label>
+    <label><input type="checkbox" bind:checked={settings.scoreCountIn} /> Score the count-in bars too</label>
+    <label>
+      <input type="checkbox" bind:checked={settings.strictSticking} disabled={settings.handMapping === 'free'} />
+      Strict sticking (a wrong-hand hit counts as a miss)
+    </label>
   </fieldset>
 
   <fieldset>
@@ -66,10 +83,6 @@
     {/each}
   </fieldset>
 
-  <p class="dim small">
-    Coming with the timing test: silent test length (default 4 bars), live feedback during tests (default off), free pad
-    mapping, and sticking strictness.
-  </p>
 </div>
 
 <style>
@@ -100,8 +113,5 @@
   }
   .num {
     font-variant-numeric: tabular-nums;
-  }
-  .small {
-    font-size: 0.85rem;
   }
 </style>

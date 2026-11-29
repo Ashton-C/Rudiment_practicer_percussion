@@ -18,14 +18,14 @@
 <div class="pads">
   {#each PADS as pad}
     <div class="pad-wrap">
-      {#key padFlash[pad]}
+      {#key padFlash[pad].n}
         <button
-          class="pad"
-          class:flash={padFlash[pad] > 0}
+          class="pad fb-{padFlash[pad].level}"
+          class:flash={padFlash[pad].n > 0}
           onpointerdown={(e) => down(pad, e)}
           aria-label="{pad} pad"
         >
-          <span class="hand">{handFor(pad)}</span>
+          <span class="hand">{settings.handMapping === 'free' ? 'L/R' : handFor(pad)}</span>
           <span class="key">{keyLabel(settings.keys[pad])}</span>
         </button>
       {/key}
@@ -55,7 +55,7 @@
     gap: 8px;
   }
   .pad {
-    height: clamp(120px, 26vh, 220px);
+    height: clamp(96px, 22vh, 220px);
     border-radius: 18px;
     border: 2px solid var(--border);
     background: radial-gradient(circle at 50% 40%, var(--pad-hi), var(--pad));
@@ -69,13 +69,25 @@
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
+  .pad {
+    --flash: var(--accent);
+  }
+  .pad.fb-good {
+    --flash: var(--good);
+  }
+  .pad.fb-warn {
+    --flash: var(--warn);
+  }
+  .pad.fb-bad {
+    --flash: var(--danger);
+  }
   .pad.flash {
-    animation: hit 140ms ease-out;
+    animation: hit 160ms ease-out;
   }
   @keyframes hit {
     from {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 40%, transparent);
+      border-color: var(--flash);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--flash) 45%, transparent);
       transform: scale(0.985);
     }
   }

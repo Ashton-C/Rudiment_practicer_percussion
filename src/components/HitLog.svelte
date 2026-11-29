@@ -2,7 +2,7 @@
   import { offsetStats, verdict } from '../lib/timing/stats';
   import { calibratedMs, hitLog, settings, transport, type HitRecord } from '../lib/state.svelte';
 
-  let { onCalibrate }: { onCalibrate: () => void } = $props();
+  let { onCalibrate: _onCalibrate }: { onCalibrate?: () => void } = $props();
 
   /** The offset we show: calibrated when possible, raw otherwise. */
   const shown = (h: HitRecord) => calibratedMs(h) ?? h.rawMs;
@@ -26,15 +26,8 @@
 </script>
 
 <div class="log">
-  {#if !anyCalibration}
-    <div class="banner">
-      Not calibrated yet. Offsets below include your device's latency.
-      <button onclick={onCalibrate}>Calibrate now</button>
-    </div>
-  {/if}
-
   {#if !transport.running && hitLog.hits.length === 0}
-    <p class="dim">Start the metronome (Space) and play on the pads (F / J, or tap them). Every hit is measured against the nearest click.</p>
+    <p class="dim">Start the metronome (Space) and play the rudiment on the pads (F / J, or tap them). Each hit is measured against the nearest note.</p>
   {/if}
 
   <div class="summary">
@@ -75,7 +68,7 @@
         {#each recent as h (h.id)}
           {@const c = calibratedMs(h)}
           <tr>
-            <td>{h.hand}</td>
+            <td>{h.hand}{#if h.expectedHand && h.expectedHand !== h.hand && settings.handMapping !== 'free'}<span class="warn" title="Expected {h.expectedHand}"> ✗{h.expectedHand}</span>{/if}</td>
             <td>{h.source}</td>
             <td>{h.rawMs === null ? '—' : `${h.rawMs >= 0 ? '+' : ''}${h.rawMs.toFixed(1)}`}</td>
             <td class={cls(c)}>{c === null ? '—' : `${c >= 0 ? '+' : ''}${c.toFixed(1)}`}</td>
@@ -87,17 +80,6 @@
 </div>
 
 <style>
-  .banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--warn) 15%, transparent);
-    margin-bottom: 12px;
-  }
   .summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

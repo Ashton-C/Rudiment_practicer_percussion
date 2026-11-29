@@ -17,8 +17,8 @@ export interface MetronomeConfig {
 
 export class Metronome {
   config: MetronomeConfig = { bpm: 100, beatsPerBar: 4, subdivision: 1, accentDownbeat: true };
-  /** When false, clicks are still tracked on the grid but not played (timing-test silence). */
-  audible = true;
+  /** Clicks from this index on are tracked on the grid but not played (timing-test silence). */
+  muteFrom = Infinity;
 
   private timer: ReturnType<typeof setInterval> | null = null;
   private start0 = 0;
@@ -43,9 +43,13 @@ export class Metronome {
     return this.start0;
   }
 
-  /** Start the metronome; returns the audio time of the first click. */
-  start(): number {
+  /**
+   * Start the metronome; returns the audio time of the first click.
+   * `muteFrom`: clicks from this index on are silent (timing test).
+   */
+  start(muteFrom = Infinity): number {
     this.stop();
+    this.muteFrom = muteFrom;
     this.start0 = this.engine.ctx.currentTime + START_DELAY_S;
     this.nextIndex = 0;
     this.timer = setInterval(() => this.tick(), TICK_MS);
@@ -56,6 +60,7 @@ export class Metronome {
   stop(): void {
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
+    this.muteFrom = Infinity;
   }
 
   /** Change settings. If running, the grid is re-anchored so the next click stays put. */
@@ -86,7 +91,7 @@ export class Metronome {
     this.engine.sampleClock();
     const horizon = this.engine.ctx.currentTime + LOOKAHEAD_S;
     while (this.timeOf(this.nextIndex) < horizon) {
-      if (this.audible) this.engine.click(this.timeOf(this.nextIndex), this.kindOf(this.nextIndex));
+      if (this.nextIndex < this.muteFrom) this.engine.click(this.timeOf(this.nextIndex), this.kindOf(this.nextIndex));
       this.nextIndex++;
     }
   }

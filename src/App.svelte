@@ -3,7 +3,7 @@
   import MetronomeBar from './components/MetronomeBar.svelte';
   import Pads from './components/Pads.svelte';
   import Calibration from './components/Calibration.svelte';
-  import HitLog from './components/HitLog.svelte';
+  import Practice from './components/Practice.svelte';
   import Settings from './components/Settings.svelte';
   import {
     audio,
@@ -15,8 +15,9 @@
     transport,
     type PadId,
   } from './lib/state.svelte';
+  import { tickSession } from './lib/practice/session.svelte';
 
-  let tab = $state<'log' | 'calibrate' | 'settings'>('log');
+  let tab = $state<'practice' | 'calibrate' | 'settings'>('practice');
 
   // Push metronome settings into the engine whenever they change.
   $effect(() => {
@@ -42,7 +43,9 @@
         const now = getEngine().perfToAudio(performance.now());
         transport.heardNow = now;
         transport.running = m.running;
-        transport.beat = m.running ? Math.floor(m.beatAt(now)) : -1;
+        transport.beatPos = m.running ? m.beatAt(now) : NaN;
+        transport.beat = m.running ? Math.floor(transport.beatPos) : -1;
+        tickSession(now);
       }
       raf = requestAnimationFrame(loop);
     };
@@ -53,8 +56,8 @@
   // Keyboard input. event.timeStamp is when the key went down, not when we got here.
   function onKeydown(e: KeyboardEvent) {
     if (e.repeat || !audio.ready) return;
-    const el = e.target as HTMLElement;
-    if (el.closest('input, select, textarea, [data-capture-keys]')) return;
+    const el = e.target instanceof Element ? e.target : null;
+    if (el?.closest('input, select, textarea, [data-capture-keys]')) return;
     const pad = (Object.keys(settings.keys) as PadId[]).find((p) => settings.keys[p] === e.code);
     if (pad) {
       e.preventDefault();
@@ -93,14 +96,14 @@
 
   <main>
     <nav class="tabs" aria-label="Sections">
-      <button class:active={tab === 'log'} onclick={() => (tab = 'log')}>Timing log</button>
+      <button class:active={tab === 'practice'} onclick={() => (tab = 'practice')}>Practice</button>
       <button class:active={tab === 'calibrate'} onclick={() => (tab = 'calibrate')}>Calibrate</button>
       <button class:active={tab === 'settings'} onclick={() => (tab = 'settings')}>Settings</button>
     </nav>
 
     <section class="panel">
-      {#if tab === 'log'}
-        <HitLog onCalibrate={() => (tab = 'calibrate')} />
+      {#if tab === 'practice'}
+        <Practice onCalibrate={() => (tab = 'calibrate')} />
       {:else if tab === 'calibrate'}
         <Calibration />
       {:else}
@@ -130,7 +133,7 @@
   .tabs {
     display: flex;
     gap: 4px;
-    margin: 16px 0 12px;
+    margin: 12px 0 14px;
     border-bottom: 1px solid var(--border);
   }
   .tabs button {

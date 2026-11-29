@@ -298,12 +298,13 @@ Nav: Today · Library · History · Settings
 ## 12. Roadmap
 
 ### Phase 0: Spike (validate the hard parts)
-_Status: built. Needs real-device validation (see README)._
+_Status: built. Needs real-device validation._
 - Lookahead metronome, plus keyboard and touch pads, plus raw offset logging
 - Calibration wizard
 - **Exit criteria:** on a laptop with wired headphones, repeated self-tests give a stable calibrated offset (std dev of the calibration median < 5 ms across runs)
 
 ### Phase 1: MVP
+_Status: built. Needs real-device playtesting (score formula, thresholds, latency)._
 - F1–F4 with the 12 MVP rudiments
 - Results screen with full stats
 - Local persistence and settings

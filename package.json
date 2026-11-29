@@ -18,5 +18,9 @@
     "typescript": "5.9",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "vexflow": "^5.11.0"
   }
 }

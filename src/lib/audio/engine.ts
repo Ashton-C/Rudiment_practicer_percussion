@@ -88,19 +88,23 @@ export class AudioEngine {
     osc.stop(when + 0.05);
   }
 
-  /** Play a pad voice. `when` defaults to right now. */
-  play(voice: Voice, when = this.ctx.currentTime, velocity = 1): void {
+  /**
+   * Play a pad voice. `when` defaults to right now. Returns the source nodes so
+   * pre-scheduled sounds (demo playback) can be cancelled.
+   */
+  play(voice: Voice, when = this.ctx.currentTime, velocity = 1): AudioScheduledSourceNode[] {
     switch (voice) {
       case 'click':
-        return this.padTone('square', 1700, 1700, when, 0.6 * velocity, 0.03);
-      case 'snare': {
-        this.padNoise(when, 0.9 * velocity, 0.16, new BiquadFilterNode(this.ctx, { type: 'highpass', frequency: 1200 }));
-        return this.padTone('triangle', 220, 160, when, 0.6 * velocity, 0.08);
-      }
+        return [this.padTone('square', 1700, 1700, when, 0.6 * velocity, 0.03)];
+      case 'snare':
+        return [
+          this.padNoise(when, 0.9 * velocity, 0.16, new BiquadFilterNode(this.ctx, { type: 'highpass', frequency: 1200 })),
+          this.padTone('triangle', 220, 160, when, 0.6 * velocity, 0.08),
+        ];
       case 'hihat':
-        return this.padNoise(when, 0.5 * velocity, 0.05, new BiquadFilterNode(this.ctx, { type: 'highpass', frequency: 7000 }));
+        return [this.padNoise(when, 0.5 * velocity, 0.05, new BiquadFilterNode(this.ctx, { type: 'highpass', frequency: 7000 }))];
       case 'kick':
-        return this.padTone('sine', 150, 45, when, 1 * velocity, 0.4);
+        return [this.padTone('sine', 150, 45, when, 1 * velocity, 0.4)];
     }
   }
 
@@ -118,6 +122,7 @@ export class AudioEngine {
     osc.connect(this.env(when, peak, decay)).connect(this.padBus);
     osc.start(when);
     osc.stop(when + decay + 0.02);
+    return osc;
   }
 
   private padNoise(when: number, peak: number, decay: number, filter: BiquadFilterNode) {
@@ -125,5 +130,6 @@ export class AudioEngine {
     src.connect(filter).connect(this.env(when, peak, decay)).connect(this.padBus);
     src.start(when);
     src.stop(when + decay + 0.02);
+    return src;
   }
 }
